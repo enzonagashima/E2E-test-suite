@@ -1,5 +1,5 @@
 {
-  "name": "voidr-ai-test-engineer-challenge",
+  "name": "e2e-test-suite",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -14,5 +14,7 @@
     "@playwright/test": "^1.55.0",
     "@types/node": "^22.15.0",
     "typescript": "^5.8.3"
-  }
+  },
+  "description": "Suíte E2E de API e UI com Playwright + TypeScript, Page Objects, CI e Docker.",
+  "author": "Enzo Hideki"
 }

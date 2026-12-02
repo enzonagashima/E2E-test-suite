@@ -1,208 +1,114 @@
-# AI Test Engineer Technical Challenge
+# E2E Test Suite — Playwright + TypeScript
 
-Playwright + TypeScript solution for the Voidr take-home challenge.
+![Playwright](https://img.shields.io/badge/Playwright-1.55-2EAD33?logo=playwright&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
+![GitHub Actions](https://github.com/enzonagashima/E2E-test-suite/actions/workflows/playwright.yml/badge.svg)
 
-## What is covered
+Suíte de testes automatizados de **API e interface** contra duas aplicações públicas de demonstração:
 
-- `Restful Booker` API with 15 automated checks.
-- `Automation in Testing` UI with 15 automated checks.
-- Page Object Model for UI flows.
-- Request-level API tests with contract-style assertions.
-- One visual regression assertion on the booking widget.
-- GitHub Actions and Docker support.
-- Playwright MCP configuration example for IDE integration.
+- **API:** [Restful Booker](https://restful-booker.herokuapp.com), 15 testes
+- **UI:** [Automation in Testing](https://automationintesting.online), 15 testes
 
-## Setup
+## Destaques
 
-### Prerequisites
+- **Page Object Model** nos fluxos de UI, para manter seletores num só lugar
+- **Testes de API com checagem de contrato** (status, corpo e tipos) e ciclos completos de criar → ler → atualizar → apagar
+- **Casos negativos**: autenticação inválida, IDs inexistentes, payload com tipos errados, formulário vazio
+- **Regressão visual** em uma área estável (widget de reserva)
+- **CI com GitHub Actions** e execução em **Docker** com a imagem oficial do Playwright
 
-- Node.js 22+
-- npm 10+
+A lista completa dos 30 casos está em [`docs/test-cases.md`](./docs/test-cases.md).
 
-### Install dependencies
+## Como rodar
+
+Pré-requisitos: Node.js 22+ e npm 10+.
 
 ```bash
+git clone https://github.com/enzonagashima/E2E-test-suite.git
+cd E2E-test-suite
 npm install
-```
-
-### Install Playwright browsers
-
-```bash
 npx playwright install chromium
 ```
 
-## Run
+| Comando               | O que faz                        |
+| --------------------- | -------------------------------- |
+| `npm test`            | Roda tudo                        |
+| `npm run test:api`    | Só os testes de API              |
+| `npm run test:ui`     | Só os testes de UI               |
+| `npm run test:report` | Abre o relatório HTML            |
 
-Run everything:
-
-```bash
-npm test
-```
-
-Run only API tests:
-
-```bash
-npm run test:api
-```
-
-Run only UI tests:
+Com Docker:
 
 ```bash
-npm run test:ui
+docker build -t e2e-suite .
+docker run --rm e2e-suite
 ```
 
-Open the HTML report:
+> **Teste visual:** o screenshot de referência foi gerado no Windows, e a renderização muda entre sistemas operacionais. Em outros sistemas o teste visual é pulado. Para criar uma referência própria, rode `npx playwright test tests/ui/home.spec.ts --update-snapshots`.
 
-```bash
-npm run test:report
-```
-
-## Project Structure
+## Estrutura
 
 ```text
-docs/
-  test-cases.md
 src/
-  api/
-    assertions.ts
-    booking-data.ts
-    types.ts
-  ui/
-    pages/
-      home.page.ts
-      reservation.page.ts
+├── api/
+│   ├── assertions.ts      # Asserções reutilizáveis de contrato
+│   ├── booking-data.ts    # Fixtures e builders de reserva
+│   └── types.ts           # Tipos das respostas
+└── ui/pages/
+    ├── home.page.ts       # Page Object da home
+    └── reservation.page.ts
 tests/
-  api/
-    auth.api.spec.ts
-    booking.api.spec.ts
-  ui/
-    contact.spec.ts
-    home.spec.ts
-    reservation.spec.ts
-.github/workflows/
-  playwright.yml
+├── api/                   # auth e booking
+└── ui/                    # home, contato e reserva
+docs/test-cases.md         # Matriz de casos de teste
+.github/workflows/         # Pipeline de CI
 ```
 
-See also [`docs/test-cases.md`](./docs/test-cases.md) for a compact compliance summary, a quick table, and the full test matrix.
-
-## Test Strategy
+## Estratégia
 
 ### API
 
-The API suite focuses on the endpoints with the highest business value:
-
-- Health check via `GET /ping`
-- Booking listing and filtering via `GET /booking`
-- Booking retrieval via `GET /booking/:id`
-- Booking creation via `POST /booking`
-- Auth token generation via `POST /auth`
-- Update and delete flows using `PUT`, `PATCH`, and `DELETE`
-
-The tests intentionally combine:
-
-- happy paths
-- negative auth cases
-- invalid IDs
-- response status checks
-- response body/schema checks
-- round-trip checks on created bookings
+Foco nos endpoints de maior valor: health check (`/ping`), listagem e filtro, consulta por ID, criação, autenticação, e atualização/remoção com `PUT`, `PATCH` e `DELETE`. Cada fluxo combina caminho feliz, casos negativos e verificação de ida e volta nos dados criados.
 
 ### UI
 
-The UI suite covers the primary customer journey:
+Cobre a jornada principal do cliente: carregamento da home, cards e ações dos quartos, valores padrão do widget de reserva, navegação até o contato, validação e sucesso do formulário, e detalhes da página de reserva.
 
-- landing page render
-- room cards and room actions
-- booking widget defaults
-- navigation to the contact section
-- contact form validation and success state
-- reservation page details and similar-room discovery
+### Decisões
 
-The suite uses page objects so selectors and flows stay readable and easy to change.
+- Os testes rodam contra as aplicações reais, sem mocks, para validar o comportamento de verdade.
+- As checagens de contrato da API são explícitas e leves, sem biblioteca de schema.
+- A regressão visual cobre só uma área estável, para não gerar falsos positivos.
 
-### Trade-offs
+## Uso de IA no desenvolvimento
 
-- I targeted the public demo apps directly instead of mocking them, because the challenge explicitly asked for real browser/API automation.
-- I kept the API contract checks lightweight and explicit rather than introducing a full schema library.
-- The visual regression check is limited to one stable booking widget screenshot to avoid brittle snapshots.
+O projeto foi feito com IA como copiloto (OpenAI Codex) e validação no navegador real com Playwright.
 
-## AI Usage
+**Onde ajudou:** inspecionar o DOM e achar seletores estáveis, sugerir casos negativos de API, montar o esqueleto dos Page Objects e revisar asserções que falhavam.
 
-This solution was built with AI as a co-pilot.
+**O que a IA errou e eu corrigi:**
 
-### Tools used
+- Supôs que `GET /booking/:id` sempre retorna `additionalneeds`; a API real omite o campo, então relaxei a asserção.
+- Supôs `403` para credenciais inválidas; a API retorna `200` com `{ reason: "Bad credentials" }`.
+- Usou um seletor genérico para o link `Contact`, mas a página tem dois; restringi à navbar.
 
-- OpenAI Codex in the desktop environment
-- Playwright browser automation for live validation
+**Aprendizado:** validação no navegador real é indispensável mesmo em apps simples. O ciclo mais rápido para testes confiáveis é inspecionar → implementar → rodar → refinar.
 
-### How AI was used
+## Limitações conhecidas
 
-- To inspect the live DOM and discover stable selectors.
-- To propose API and UI edge cases beyond the obvious happy paths.
-- To draft the initial page-object structure and test scaffolding.
-- To review failing assertions and tighten locators after real browser runs.
+- As aplicações são demos públicas e podem mudar ou ficar fora do ar.
+- Os testes de API criam e apagam reservas reais na demo, sem isolamento de dados.
 
-### Prompts that were especially useful
+## Próximos passos
 
-- "Inspect the live UI and extract the actual headings, buttons, inputs, and links."
-- "Suggest high-value API negative cases for Restful Booker."
-- "Find the smallest stable selector for this reservation-page section."
-
-### What AI got wrong and how I fixed it
-
-- I initially assumed `GET /booking/:id` would always return `additionalneeds`; the live API omits that field, so I relaxed the assertion.
-- I initially treated invalid auth as a `403`; the real API returns `200` with `{ reason: "Bad credentials" }`, so I updated the expectation.
-- I first used a generic contact-nav locator; the page has two `Contact` links, so I scoped the selector to the top navbar.
-
-### What I learned
-
-- Real browser validation is essential even when the app looks simple.
-- AI is best used to accelerate exploration and hypothesis generation, not to trust selectors blindly.
-- The fastest path to reliable tests is a tight loop of: inspect, implement, run, refine.
-
-## Known Limitations
-
-- The target applications are public demo environments, so availability and content can change outside the scope of this repository.
-- API data is not fully isolated, which means create/update/delete tests touch real demo state.
-- The visual regression check is intentionally narrow so it protects a stable area without becoming brittle.
-- The suite favors maintainability and signal over exhaustive coverage, which is a deliberate trade-off for this challenge.
-
-## What I Would Improve Next
-
-- Add more controlled test data isolation for API flows.
-- Expand visual testing to a second stable screen if the environment becomes more deterministic.
-- Introduce stronger schema validation for API responses if the service contract becomes stable enough to justify it.
-- Split the largest API file into smaller endpoint-focused files if the suite grows further.
+- Isolar melhor os dados dos testes de API
+- Validação de schema mais forte (ex.: Zod) se o contrato estabilizar
+- Segundo ponto de regressão visual
 
 ## Playwright MCP
 
-I prepared an IDE-friendly Playwright MCP configuration example in [`playwright-mcp.example.json`](./playwright-mcp.example.json).
+[`playwright-mcp.example.json`](./playwright-mcp.example.json) traz uma configuração de exemplo para usar o Playwright MCP na IDE.
 
-Example:
+---
 
-```json
-{
-  "servers": {
-    "playwright": {
-      "command": "npx",
-      "args": ["@playwright/mcp@latest"]
-    }
-  }
-}
-```
-
-If your IDE uses a different MCP layout, map the same command/args into that format.
-
-## GitHub Actions
-
-The workflow in [`.github/workflows/playwright.yml`](./.github/workflows/playwright.yml) installs dependencies, installs Chromium, and runs the full suite on push and pull request.
-
-## Docker
-
-The included [`Dockerfile`](./Dockerfile) uses the official Playwright base image so the suite can run consistently in containers.
-
-## Notes
-
-- The API tests create and delete real bookings in the public demo environment.
-- The UI suite uses the public demo site and expects the live content shown in the current challenge environment.
-- The private repository invitation and 5-minute video walkthrough are submission steps outside the codebase.
+Feito por [Enzo Hideki](https://github.com/enzonagashima).

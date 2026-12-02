@@ -6,3 +6,5 @@ blob-report
 *.log
 coverage
 .DS_Store
+playwright-report/
+playwright/.cache/
